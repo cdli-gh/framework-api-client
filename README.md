@@ -134,6 +134,21 @@ Example:
 
     cdli search -q holland --fk genre --fv "Official or display" -f tsv
 
+#### Logging in
+
+To fetch data that is only available to logged in users, add `--auth`. The client
+asks for your username, password and 2FA token, and saves the login session for
+that host, so the next runs don't ask again until the session expires:
+
+    cdli export --auth --entities inscriptions --format atf --output-file texts.atf
+
+Sessions are saved in `sessions.json` in `%APPDATA%\cdli-api-client` on Windows,
+and in `$XDG_CONFIG_HOME/cdli-api-client` (by default `~/.config/cdli-api-client`)
+elsewhere, or in the folder set in the `CDLI_CONFIG_DIR` environment variable.
+Anyone who can read this file can use your account while the session lasts, so
+on Linux and macOS only you can read it. Delete it to log in again, for example
+with another account, or use `--no-save-session` to neither use nor save a session.
+
 
 ### Programming Interface
 

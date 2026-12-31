@@ -27,7 +27,16 @@ yargs
         alias: 'o',
         description: 'Output file (outputs to stdout by default)'
     })
-    .boolean('auth')
+    .option('auth', {
+        type: 'boolean',
+        description: 'Log in before fetching data'
+    })
+    .option('save-session', {
+        type: 'boolean',
+        default: true,
+        description: 'With --auth, reuse the login session saved for the host, ' +
+            'and save new sessions (disable with --no-save-session)'
+    })
     .command(require('./src/export'))
     .command(require('./src/search'))
     .help()
