@@ -1,5 +1,6 @@
 const readline = require('readline')
 const CDLI = require('./client')
+const sessions = require('./session')
 
 function makeProgressBar (state, size = 50) {
     if (state.error) {
@@ -84,13 +85,48 @@ module.exports.getClient = async function (options) {
     })
 
     if (options.auth) {
-        const rl = readline.createInterface({ input: process.stdin, output: process.stderr })
-        const question = promisify(rl.question.bind(rl))
-        const username = await question('username: ')
-        const password = await question('password: ')
-        const token = await question('2FA token: ')
-        await client.login(username, password, token)
+        await authenticate(client, options, askCredentials)
     }
 
     return client
 }
+
+async function askCredentials () {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stderr })
+    const question = promisify(rl.question.bind(rl))
+
+    try {
+        const username = await question('username: ')
+        const password = await question('password: ')
+        const token = await question('2FA token: ')
+        return { username, password, token }
+    } finally {
+        // An open interface keeps reading stdin, so the process wouldn't exit
+        rl.close()
+    }
+}
+
+async function authenticate (client, options, ask) {
+    const saveSession = options.saveSession !== false
+
+    if (saveSession) {
+        const session = sessions.loadSession(options.host)
+        if (session) {
+            client.session = session
+            if (await client.isLoggedIn()) {
+                return
+            }
+            client.session = {}
+        }
+    }
+
+    const { username, password, token } = await ask()
+    await client.login(username, password, token)
+
+    if (saveSession) {
+        const file = sessions.saveSession(options.host, client.session)
+        process.stderr.write(`Saved the session to ${file}\n`)
+    }
+}
+
+module.exports.authenticate = authenticate

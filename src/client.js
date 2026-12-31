@@ -106,6 +106,34 @@ module.exports.Client = class Client extends Emitter {
         }
     }
 
+    get session () {
+        return { ...this._cookies }
+    }
+
+    set session (cookies) {
+        this._cookies = { ...cookies }
+    }
+
+    async isLoggedIn () {
+        // The login page redirects users that are already logged in, and
+        // shows the login form to everyone else.
+        const response = await fetch(this.base + 'login', {
+            headers: this._getCookieHeaders(),
+            redirect: 'manual'
+        })
+        this._setCookies(response)
+
+        const location = response.headers.get('location')
+        if (response.status < 300 || response.status >= 400 || !location) {
+            return false
+        }
+
+        // A redirect back to the login page (e.g. from http to https) doesn't
+        // mean that the user is logged in.
+        const loginPath = new URL('login', this.base).pathname
+        return new URL(location, this.base).pathname !== loginPath
+    }
+
     async login (username, password, token) {
         if (!this._cookies.csrfToken) {
             this._setCookies(await fetch(this.base + 'login'))
@@ -139,6 +167,12 @@ module.exports.Client = class Client extends Emitter {
 
         if (tokenResponse.status >= 400) {
             throw new Error('2FA failed')
+        }
+
+        // A wrong username, password or 2FA token shows the form again with
+        // an error message, without an error status.
+        if (!await this.isLoggedIn()) {
+            throw new Error('Login failed: check the username, password and 2FA token')
         }
     }
 
